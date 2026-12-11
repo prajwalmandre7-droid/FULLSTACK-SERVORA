@@ -2,6 +2,7 @@
 const express = require("express");
 const cors = require("cors");
 const path = require("path");
+
 require("dotenv").config({
     path: path.join(__dirname, ".env")
 });
@@ -20,48 +21,100 @@ const Student = require("./models/student");
 const app = express();
 
 // ==========================================
-// CORS CONFIGURATION - FIXED
+// PRODUCTION CORS CONFIGURATION
 // ==========================================
 
-// Read frontend URLs safely
+// Add frontend URLs from Render environment variables
 const configuredOrigins = [
     process.env.FRONTEND_URL || "",
     ...(process.env.CORS_ORIGINS || "").split(",")
 ];
 
-// Remove empty and invalid values safely
+// Clean and normalize URLs
 const allowedOrigins = new Set(
     configuredOrigins
-        .filter((origin) => typeof origin === "string")
-        .map((origin) => origin.trim())
+        .map(origin => origin.trim().replace(/\/+$/, ""))
         .filter(Boolean)
 );
 
 // Allow local development
-if (process.env.NODE_ENV !== "production") {
-    allowedOrigins.add("http://localhost:5173");
-    allowedOrigins.add("http://127.0.0.1:5173");
-}
+allowedOrigins.add("http://localhost:5173");
+allowedOrigins.add("http://localhost:5174");
+allowedOrigins.add("http://127.0.0.1:5173");
 
-console.log("CORS allowed origins:", [...allowedOrigins]);
+// Explicitly allow the known Vercel deployments
+allowedOrigins.add(
+    "https://fullstack-servoraa-klzb4z9si-prajwalmandre7-7588.vercel.app"
+);
 
-app.use(cors({
+allowedOrigins.add(
+    "https://fullstack-servoraa-dzhte3xwp-prajwalmandre7-7588.vercel.app"
+);
+
+// Allow future preview deployments of this Servora Vercel project only
+const isAllowedVercelOrigin = (origin) => {
+    try {
+        const url = new URL(origin);
+
+        return (
+            url.protocol === "https:" &&
+            /^fullstack-servoraa-[a-z0-9-]+-prajwalmandre7-7588\.vercel\.app$/.test(
+                url.hostname
+            )
+        );
+    } catch {
+        return false;
+    }
+};
+
+const corsOptions = {
     origin: (origin, callback) => {
 
-        // Allow requests without an Origin header
+        // Requests without an Origin header
         if (!origin) {
             return callback(null, true);
         }
 
-        if (allowedOrigins.has(origin)) {
+        const normalizedOrigin = origin.replace(/\/+$/, "");
+
+        if (
+            allowedOrigins.has(normalizedOrigin) ||
+            isAllowedVercelOrigin(normalizedOrigin)
+        ) {
             return callback(null, true);
         }
 
         console.warn("Blocked CORS origin:", origin);
-        return callback(new Error("Not allowed by CORS"));
+
+        return callback(new Error("Origin not allowed by Servora CORS"));
     },
-    credentials: true
-}));
+
+    methods: [
+        "GET",
+        "POST",
+        "PUT",
+        "PATCH",
+        "DELETE",
+        "OPTIONS"
+    ],
+
+    allowedHeaders: [
+        "Content-Type",
+        "Authorization"
+    ],
+
+    credentials: true,
+
+    optionsSuccessStatus: 204
+};
+
+// CORS must run before all API routes.
+// This middleware also handles OPTIONS preflight requests.
+app.use(cors(corsOptions));
+
+// ==========================================
+// BODY PARSING
+// ==========================================
 
 app.use(express.json());
 
@@ -70,7 +123,7 @@ app.use(express.json());
 // ==========================================
 
 app.get("/", (req, res) => {
-    res.send("Welcome to Servora Backend!");
+    res.status(200).send("Welcome to Servora Backend!");
 });
 
 // ==========================================
@@ -108,8 +161,11 @@ app.get("/api/students", async (req, res) => {
 // ==========================================
 
 app.use("/api/auth", require("./routes/authRoutes"));
+
 app.use("/api/bookings", require("./routes/bookingRoutes"));
+
 app.use("/api/customers", require("./routes/customerRoutes"));
+
 app.use("/api/admin", require("./routes/adminRoutes"));
 
 // ==========================================
@@ -121,12 +177,15 @@ const PORT = process.env.PORT || 5000;
 async function startServer() {
     try {
 
-        // Connect to MongoDB
         await connectDB();
 
         console.log("MongoDB Connected Successfully!");
 
-        // Start Express server
+        console.log(
+            "Allowed CORS origins:",
+            [...allowedOrigins]
+        );
+
         app.listen(PORT, "0.0.0.0", () => {
             console.log(
                 `Servora Backend running on port ${PORT}`
