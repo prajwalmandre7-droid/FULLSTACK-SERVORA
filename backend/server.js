@@ -51,6 +51,10 @@ allowedOrigins.add(
     "https://fullstack-servoraa-dzhte3xwp-prajwalmandre7-7588.vercel.app"
 );
 
+allowedOrigins.add(
+    "https://fullstack-servoraa.vercel.app"
+);
+
 // Allow future preview deployments of this Servora Vercel project only
 const isAllowedVercelOrigin = (origin) => {
     try {
