@@ -27,8 +27,21 @@ const app = express();
 // 4. MIDDLEWARE
 // ==========================================
 
+const configuredOrigins = [
+    process.env.FRONTEND_URL,
+    ...(process.env.CORS_ORIGINS || "").split(",")
+].map((origin) => origin.trim()).filter(Boolean);
+const allowedOrigins = new Set(configuredOrigins);
+
+if (process.env.NODE_ENV !== "production") {
+    allowedOrigins.add("http://localhost:5173");
+    allowedOrigins.add("http://127.0.0.1:5173");
+}
+
 app.use(cors({
-    origin: "http://localhost:5173"
+    origin: (origin, callback) => {
+        callback(null, !origin || allowedOrigins.has(origin));
+    }
 }));
 
 app.use(express.json());

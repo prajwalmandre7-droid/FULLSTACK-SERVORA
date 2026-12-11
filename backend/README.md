@@ -14,6 +14,12 @@ Set `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, and `ADMIN_PASSWORD` in the same
 
 The public registration endpoint accepts only `customer` and `worker` roles. Admin accounts must be provisioned with the setup script.
 
+## Vercel and Render deployment
+
+- In Vercel, set `VITE_API_URL` to the Render service's public URL followed by `/api` (for example, `https://your-service.onrender.com/api`), then redeploy the frontend. Do not use `localhost` for this value.
+- In Render, set `CORS_ORIGINS` to the exact public Vercel origin, including `https://` and without a trailing slash (for example, `https://your-app.vercel.app`). For multiple Vercel domains, separate origins with commas. You can set `FRONTEND_URL` instead for a single origin.
+- Set `MONGO_URI` and `JWT_SECRET` in Render as well. The server does not start listening until MongoDB connects.
+
 ## Authentication
 
 All JSON requests should use `Content-Type: application/json`. Register a customer or worker:

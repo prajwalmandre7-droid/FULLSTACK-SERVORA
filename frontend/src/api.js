@@ -1,5 +1,8 @@
-const API_BASE_URL =
-  import.meta.env.VITE_API_URL || "http://localhost:5000/api";
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim();
+const API_BASE_URL = (
+  configuredApiUrl ||
+  (import.meta.env.DEV ? "http://localhost:5000/api" : "")
+).replace(/\/+$/, "");
 const SESSION_KEY = "servoraSession";
 
 export function getSession() {
@@ -26,6 +29,12 @@ export function dashboardPathForRole(role) {
 }
 
 export async function apiRequest(path, options = {}) {
+  if (!API_BASE_URL) {
+    throw new Error(
+      "VITE_API_URL is not configured. Set it in Vercel to your Render API URL ending in /api."
+    );
+  }
+
   const { token, headers: requestHeaders, body: requestBody, ...requestOptions } =
     options;
   const headers = {
@@ -51,7 +60,9 @@ export async function apiRequest(path, options = {}) {
       body
     });
   } catch {
-    throw new Error("Cannot connect to the server. Check that the backend is running.");
+    throw new Error(
+      `Cannot connect to ${API_BASE_URL}. Check that the Render API is running and that its CORS_ORIGINS includes this Vercel site's origin.`
+    );
   }
 
   const contentType = response.headers.get("content-type") || "";
